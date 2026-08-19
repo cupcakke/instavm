@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find Everything Research System</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:#0a0a0f;color:#e6e6eb;line-height:1.5}
+a{color:#7aa5ff;text-decoration:none}
+header{position:sticky;top:0;z-index:20;background:rgba(10,10,15,0.9);backdrop-filter:blur(10px);border-bottom:1px solid #22232b;padding:14px 18px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:18px;letter-spacing:0.2px}
+header h1 span{color:#7aa5ff}
+nav{display:flex;gap:8px}
+nav button{background:#15161e;border:1px solid #2a2c3a;color:#d6d7e0;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+nav button.active{background:#1e2a5a;border-color:#3a4da6;color:#fff}
+.container{max-width:1280px;margin:0 auto;padding:18px}
+.grid{display:grid;grid-template-columns:360px 1fr;gap:18px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.card{background:#12131a;border:1px solid #232535;border-radius:16px;padding:16px}
+.card h2{font-size:14px;letter-spacing:0.6px;text-transform:uppercase;color:#9aa0b8;margin-bottom:12px}
+label{font-size:13px;color:#b9bed6;display:block;margin:10px 0 6px}
+input,textarea,select{width:100%;background:#0e0f16;border:1px solid #2a2c3a;color:#e6e6eb;border-radius:10px;padding:10px 12px;font-size:14px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:#3a4da6;box-shadow:0 0 0 3px rgba(58,77,166,0.25)}
+textarea{min-height:96px;resize:vertical}
+.row{display:flex;gap:10px}
+.row> *{flex:1}
+.btn{appearance:none;background:#2f4de0;color:#fff;border:none;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;transition:transform 0.05s ease,opacity 0.2s}
+.btn:active{transform:translateY(1px)}
+.btn.secondary{background:#1a1c28;color:#d6d7e0;border:1px solid #2a2c3a}
+.btn.ghost{background:transparent;border:1px solid #2a2c3a;color:#d6d7e0}
+.btn.small{padding:7px 10px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:0.5;cursor:not-allowed}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:12px 0}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}}
+.kpi{background:#0e0f16;border:1px solid #232535;border-radius:12px;padding:12px;text-align:center}
+.kpi div:first-child{font-size:11px;letter-spacing:0.6px;text-transform:uppercase;color:#9aa0b8}
+.kpi div:last-child{font-size:20px;font-weight:800;margin-top:4px}
+.kpi.verified div:last-child{color:#4ade80}
+.kpi.failed div:last-child{color:#f87171}
+.kpi.uncertain div:last-child{color:#facc15}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 8px;font-size:12px;font-weight:700;border:1px solid #2a2c3a}
+.badge.verified{background:rgba(74,222,128,0.12);color:#4ade80;border-color:rgba(74,222,128,0.3)}
+.badge.failed{background:rgba(248,113,113,0.12);color:#f87171;border-color:rgba(248,113,113,0.3)}
+.badge.uncertain{background:rgba(250,204,21,0.12);color:#facc15;border-color:rgba(250,204,21,0.3)}
+.badge.queued{background:#15161e;color:#9aa0b8}
+.badge.investigating{background:rgba(122,165,255,0.15);color:#7aa5ff;border-color:rgba(122,165,255,0.3)}
+.table-wrap{overflow:auto;border:1px solid #232535;border-radius:12px}
+table{width:100%;border-collapse:collapse;min-width:720px}
+th,td{padding:10px 12px;border-bottom:1px solid #1e2030;text-align:left;font-size:13px;vertical-align:top}
+th{position:sticky;top:0;background:#0e0f16;color:#9aa0b8;font-size:11px;letter-spacing:0.6px;text-transform:uppercase}
+tr:hover td{background:#0f1120}
+.muted{color:#9aa0b8}
+.evidence{border-left:2px solid #2a2c3a;padding:8px 10px;margin:8px 0;background:#0e0f16;border-radius:8px}
+.evidence q{color:#e6e6eb}
+.criteria-list{display:flex;flex-wrap:wrap;gap:6px}
+.criteria-item{border:1px solid #2a2c3a;background:#0e0f16;border-radius:999px;padding:4px 8px;font-size:12px}
+.drawer{position:fixed;inset:0;display:none;z-index:30}
+.drawer.open{display:block}
+.drawer-backdrop{position:absolute;inset:0;background:rgba(0,0,0,0.6)}
+.drawer-panel{position:absolute;right:0;top:0;bottom:0;width:min(720px,100%);background:#0a0a0f;border-left:1px solid #232535;overflow:auto;padding:18px}
+.timeline{border-left:1px solid #232535;margin-left:8px;padding-left:16px}
+.timeline-item{position:relative;margin:14px 0}
+.timeline-item:before{content:"";position:absolute;left:-17px;top:6px;width:8px;height:8px;border-radius:50%;background:#2f4de0;border:2px solid #0a0a0f}
+.screenshot{width:100%;border-radius:10px;border:1px solid #232535;margin:8px 0}
+.alert{background:rgba(250,204,21,0.12);border:1px solid rgba(250,204,21,0.3);color:#facc15;border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.filters button{padding:7px 10px;border-radius:999px;border:1px solid #2a2c3a;background:#0e0f16;color:#d6d7e0;cursor:pointer;font-weight:600;font-size:13px}
+.filters button.active{background:#1e2a5a;border-color:#3a4da6;color:#fff}
+.footer{padding:18px;text-align:center;color:#6b7194;font-size:12px}
+.criterion-editor{border:1px solid #232535;border-radius:12px;padding:12px;background:#0e0f16}
+.criterion-row{display:grid;grid-template-columns:1fr 110px 36px;gap:8px;align-items:center;margin:8px 0}
+.criterion-row input[type="text"]{background:#12131a}
+.preview{border:1px dashed #2a2c3a;border-radius:12px;padding:12px;background:#0e0f16}
+.log{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;white-space:pre-wrap;background:#0e0f16;border:1px solid #232535;border-radius:10px;padding:10px;max-height:220px;overflow:auto}
+</style>
+</head>
+<body>
+<header>
+<h1><span>Find</span> Everything — Exa <span>100</span> + Lightpanda + InstaVM <span>nix</span> + minimax-m2.7</h1>
+<nav>
+<button id="navSearch" class="active">Search</button>
+<button id="navHistory">History</button>
+<button id="navHealth">Health</button>
+</nav>
+</header>
+<div class="container">
+<div id="viewSearch">
+<div class="grid">
+<div>
+<div class="card">
+<h2>Create Search</h2>
+<label>Natural language query</label>
+<textarea id="query" placeholder="Find all open source headless browsers that support CDP and have Zig-based engine..."></textarea>
+<label>Target count (1-1000)</label>
+<input id="targetCount" type="number" min="1" max="1000" value="20">
+<label>Entity types (comma separated)</label>
+<input id="entityTypes" value="custom, product, company, research paper, article">
+<label>Requested fields (comma separated)</label>
+<input id="requestedFields" value="name, url, description, evidence">
+<label>Allowed domains (comma separated, empty = all)</label>
+<input id="allowedDomains" placeholder="example.com, github.com">
+<label>Exclusions (comma separated)</label>
+<input id="exclusions" placeholder="spam.com">
+<details style="margin-top:10px">
+<summary style="cursor:pointer;color:#9aa0b8;font-size:13px">Interaction policy (JSON)</summary>
+<textarea id="interactionPolicy" style="min-height:90px">{"allow_click": true, "allow_fill": true, "allow_navigation": true, "max_actions": 30}</textarea>
+</details>
+<div style="margin-top:12px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<label style="margin:0">Criteria (each must have id + description, required true/false)</label>
+<button class="btn small secondary" id="addCriterion">Add criterion</button>
+</div>
+<div id="criteriaEditor" class="criterion-editor" style="margin-top:8px"></div>
+</div>
+<div class="row" style="margin-top:14px">
+<button class="btn" id="createSearchBtn">Create & Run</button>
+<button class="btn secondary" id="previewBtn">Preview Decomposition</button>
+</div>
+<div id="previewBox" class="preview" style="display:none;margin-top:12px"></div>
+</div>
+<div class="card" style="margin-top:18px">
+<h2>System</h2>
+<div class="muted" style="font-size:13px">Backend single file <b>app.py</b> • Frontend single file <b>index.html</b> • Exa Search always <b>100 results</b> • Each result gets isolated <b>InstaVM nix microVM</b> with <b>Lightpanda</b> browser via CDP + <b>GeneralCompute minimax-m2.7</b> streaming 128k output, 2-4000 tok/s</div>
+<div id="healthMini" class="log" style="margin-top:10px">Loading health...</div>
+</div>
+</div>
+<div>
+<div class="card" id="liveCard" style="display:none">
+<h2>Live Progress</h2>
+<div class="kpis" id="kpis"></div>
+<div class="row">
+<button class="btn small ghost" id="exportJson">Export JSON</button>
+<button class="btn small ghost" id="exportCsv">Export CSV</button>
+<button class="btn small secondary" id="cancelSearch">Copy Search ID</button>
+</div>
+<div id="liveLog" class="log" style="margin-top:12px"></div>
+<div class="alert">Results are automated research. Uncertain items require human review. Evidence without quote is not accepted as passed.</div>
+<div class="filters" id="statusFilters"></div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th style="width:38%">Title / URL</th>
+<th>Status</th>
+<th>Criteria</th>
+<th>Confidence</th>
+<th>Evidence</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="resultsBody"></tbody>
+</table>
+</div>
+<div class="row" style="margin-top:10px">
+<button class="btn small secondary" id="prevPage">Prev</button>
+<button class="btn small secondary" id="nextPage">Next</button>
+<span id="pageInfo" class="muted" style="align-self:center;margin-left:8px"></span>
+</div>
+</div>
+<div class="card" id="emptyCard">
+<h2>Start a search</h2>
+<div class="muted">Fill query and criteria on the left, then Create & Run. Live progress and per-result isolated browser investigations will stream here via Server-Sent Events.</div>
+<div style="margin-top:12px" class="preview">
+<div style="font-weight:700">How it works</div>
+<div class="muted" style="font-size:13px;margin-top:6px">1) Parse query + criteria → 2) Preview decomposition → 3) Parallel Exa Search (100) deduplicated by canonical URL → 4) Exa Contents pre-screen → 5) Spawn one InstaVM nix VM per candidate with Lightpanda CDP browser → 6) GeneralCompute minimax-m2.7 decides actions and evaluates each criterion with evidence → 7) Aggregate verified / failed / uncertain with confidence and audit trail → 8) Export JSON/CSV</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="viewHistory" style="display:none">
+<div class="card">
+<h2>History</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>ID</th><th>Query</th><th>Status</th><th>Counts</th><th>Created</th><th>Open</th></tr></thead>
+<tbody id="historyBody"></tbody>
+</table>
+</div>
+</div>
+</div>
+<div id="viewHealth" style="display:none">
+<div class="card">
+<h2>Health</h2>
+<div id="healthBox" class="log"></div>
+<div style="margin-top:12px" class="row">
+<input id="webhookUrl" placeholder="example.com/webhook">
+<button class="btn small" id="testWebhook">Test Webhook</button>
+</div>
+<div id="webhookResult" class="log" style="margin-top:10px;display:none"></div>
+</div>
+</div>
+</div>
+<div id="drawer" class="drawer">
+<div class="drawer-backdrop"></div>
+<div class="drawer-panel">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<h2 style="margin:0">Candidate Detail</h2>
+<button class="btn small secondary" id="closeDrawer">Close</button>
+</div>
+<div id="drawerContent"></div>
+</div>
+</div>
+<div class="footer">Find Everything — Exa 100 • Lightpanda inside InstaVM nix • GeneralCompute minimax-m2.7 • SSE • SQLite • Single file backend + single file frontend • Automated research requires human review for uncertain items</div>
+<script>
+const API = ""
+let currentSearchId = null
+let currentStatusFilter = ""
+let currentPage = 1
+let currentLimit = 50
+let sseSource = null
+let criteriaCounter = 0
+
+function genCriterionId(){
+  criteriaCounter++
+  return "c" + criteriaCounter
+}
+
+function renderCriteriaEditor(){
+  const container = document.getElementById("criteriaEditor")
+  container.innerHTML = ""
+  const rows = container.querySelectorAll(".criterion-row")
+  if(container.children.length===0){
+    addCriterionRow("The item supports Chrome DevTools Protocol (CDP)", true)
+    addCriterionRow("The item is built with Zig or has Zig-based engine", true)
+    addCriterionRow("The item is open source with repository link", false)
+  }
+}
+
+function addCriterionRow(desc="", required=true){
+  const container = document.getElementById("criteriaEditor")
+  const row = document.createElement("div")
+  row.className = "criterion-row"
+  const id = genCriterionId()
+  row.innerHTML = '<input type="text" placeholder="criterion description" value="'+desc.replace(/"/g,'&quot;')+'"><label style="display:flex;align-items:center;gap:6px;margin:0;font-size:12px"><input type="checkbox" '+(required?'checked':'')+'> required</label><button class="btn small ghost" style="padding:6px">x</button>'
+  const inputs = row.querySelectorAll("input")
+  const textInput = inputs[0]
+  const check = inputs[1]
+  const btn = row.querySelector("button")
+  btn.onclick = ()=> row.remove()
+  textInput.dataset.cid = id
+  check.dataset.cid = id
+  container.appendChild(row)
+}
+
+function collectCriteria(){
+  const container = document.getElementById("criteriaEditor")
+  const rows = container.querySelectorAll(".criterion-row")
+  const out = []
+  rows.forEach(r=>{
+    const inp = r.querySelector('input[type="text"]')
+    const chk = r.querySelector('input[type="checkbox"]')
+    const desc = inp.value.trim()
+    if(!desc) return
+    const id = inp.dataset.cid || genCriterionId()
+    out.push({id: id, description: desc, required: chk.checked})
+  })
+  return out
+}
+
+function parseList(id){
+  const v = document.getElementById(id).value.trim()
+  if(!v) return []
+  return v.split(",").map(s=>s.trim()).filter(Boolean)
+}
+
+async function fetchHealth(){
+  try{
+    const r = await fetch(API+"/api/health")
+    const j = await r.json()
+    document.getElementById("healthMini").textContent = JSON.stringify(j,null,2)
+    document.getElementById("healthBox").textContent = JSON.stringify(j,null,2)
+  }catch(e){
+    document.getElementById("healthMini").textContent = "health error: "+e.message
+  }
+}
+
+function setView(name){
+  document.getElementById("viewSearch").style.display = name==="search" ? "block" : "none"
+  document.getElementById("viewHistory").style.display = name==="history" ? "block" : "none"
+  document.getElementById("viewHealth").style.display = name==="health" ? "block" : "none"
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"))
+  if(name==="search") document.getElementById("navSearch").classList.add("active")
+  if(name==="history") document.getElementById("navHistory").classList.add("active")
+  if(name==="health") document.getElementById("navHealth").classList.add("active")
+  if(name==="history") loadHistory()
+  if(name==="health") fetchHealth()
+}
+
+function renderKpis(counts){
+  const el = document.getElementById("kpis")
+  const items = [
+    ["Discovered", counts.discovered||0, ""],
+    ["Queued", counts.queued||0, ""],
+    ["Investigating", counts.investigating||0, ""],
+    ["Verified", counts.verified||0, "verified"],
+    ["Failed", counts.failed||0, "failed"],
+    ["Uncertain", counts.uncertain||0, "uncertain"]
+  ]
+  el.innerHTML = items.map(([k,v,cls])=>'<div class="kpi '+cls+'"><div>'+k+'</div><div>'+v+'</div></div>').join("")
+}
+
+function renderFilters(){
+  const c = document.getElementById("statusFilters")
+  const opts = ["", "verified", "failed", "uncertain", "investigating", "queued"]
+  const labels = ["All","Verified","Failed","Uncertain","Investigating","Queued"]
+  c.innerHTML = opts.map((o,i)=>'<button data-s="'+o+'" class="'+(currentStatusFilter===o?'active':'')+'">'+labels[i]+'</button>').join("")
+  c.querySelectorAll("button").forEach(b=>{
+    b.onclick = ()=>{
+      currentStatusFilter = b.dataset.s
+      currentPage = 1
+      renderFilters()
+      loadItems()
+    }
+  })
+}
+
+function badgeFor(status){
+  const s = (status||"").toLowerCase()
+  if(s==="verified") return '<span class="badge verified">verified</span>'
+  if(s==="failed") return '<span class="badge failed">failed</span>'
+  if(s==="uncertain") return '<span class="badge uncertain">uncertain</span>'
+  if(s==="investigating") return '<span class="badge investigating">investigating</span>'
+  if(s==="queued") return '<span class="badge queued">queued</span>'
+  return '<span class="badge queued">'+status+'</span>'
+}
+
+async function loadItems(){
+  if(!currentSearchId) return
+  const url = API+"/api/searches/"+currentSearchId+"/items?status="+(currentStatusFilter?currentStatusFilter:"")+"&page="+currentPage+"&limit="+currentLimit
+  const r = await fetch(url)
+  const j = await r.json()
+  const body = document.getElementById("resultsBody")
+  body.innerHTML = ""
+  j.items.forEach(item=>{
+    const inv = item.investigation
+    const crit = inv ? inv.criterion_results : []
+    const critHtml = crit.length ? '<div class="criteria-list">'+crit.map(c=>{
+      const st = c.status
+      let cls = "queued"
+      if(st==="passed"||st==="verified") cls="verified"
+      else if(st==="failed") cls="failed"
+      else if(st==="uncertain") cls="uncertain"
+      return '<span class="badge '+cls+'">'+c.criterion_id+':'+st+' '+(Math.round((c.confidence||0)*100))+'%</span>'
+    }).join("")+'</div>' : '<span class="muted">pending</span>'
+    const conf = crit.length ? (Math.round((crit.reduce((a,b)=>a+(b.confidence||0),0)/crit.length)*100))+"%" : "-"
+    const evCount = inv ? (inv.evidence ? inv.evidence.length : 0) : 0
+    const tr = document.createElement("tr")
+    tr.innerHTML = '<td><div style="font-weight:700;max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(item.title||"(no title)")+'</div><a href="'+item.url+'" target="_blank" style="font-size:12px;word-break:break-all">'+item.url+'</a><div class="muted" style="font-size:12px;margin-top:4px;max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(item.snippet||"")+'</div></td><td>'+badgeFor(item.status)+'</td><td>'+critHtml+'</td><td>'+conf+'</td><td>'+evCount+'</td><td><button class="btn small ghost">Open</button> <button class="btn small secondary">Retry</button></td>'
+    const btns = tr.querySelectorAll("button")
+    btns[0].onclick = ()=> openDrawer(item.id)
+    btns[1].onclick = async ()=>{
+      await fetch(API+"/api/items/"+item.id+"/retry",{method:"POST"})
+    }
+    body.appendChild(tr)
+  })
+  document.getElementById("pageInfo").textContent = "Page "+j.page+" — total "+j.total
+}
+
+async function openDrawer(candidateId){
+  const r = await fetch(API+"/api/items/"+candidateId)
+  const j = await r.json()
+  const d = document.getElementById("drawerContent")
+  const inv = j.investigation
+  const evidence = j.evidence || []
+  const actions = j.actions || []
+  const shots = j.screenshots || []
+  let html = '<div style="margin-top:12px"><a href="'+j.url+'" target="_blank">'+j.url+'</a><div class="muted">'+(j.title||"")+'</div><div style="margin-top:8px">'+badgeFor(j.status)+'</div></div>'
+  if(inv){
+    html += '<div style="margin-top:14px"><h3 style="font-size:14px">Criterion Results</h3>'
+    inv.criterion_results.forEach(c=>{
+      html += '<div class="card" style="margin:8px 0;padding:10px"><div style="display:flex;justify-content:space-between"><b>'+c.criterion_id+'</b> '+badgeFor(c.status==='passed'?'verified':c.status)+'</div><div class="muted" style="font-size:13px">confidence '+(Math.round((c.confidence||0)*100))+'%</div><div style="font-size:13px;margin-top:6px">'+(c.reasoning||"")+'</div></div>'
+    })
+    html += '</div>'
+    if(inv.fields && Object.keys(inv.fields).length){
+      html += '<div class="card" style="margin-top:12px"><h3 style="font-size:14px">Fields</h3><pre class="log">'+JSON.stringify(inv.fields,null,2)+'</pre></div>'
+    }
+    if(evidence.length){
+      html += '<div style="margin-top:12px"><h3 style="font-size:14px">Evidence ('+evidence.length+')</h3>'
+      evidence.forEach(e=>{
+        html += '<div class="evidence"><div class="muted" style="font-size:12px">'+e.url+' • '+e.method+' • '+e.observed_at+'</div><div style="font-size:12px;color:#9aa0b8">'+(e.locator||"")+'</div><q>'+(e.quote||"")+'</q></div>'
+      })
+      html += '</div>'
+    }
+    if(shots.length){
+      html += '<div style="margin-top:12px"><h3 style="font-size:14px">Screenshots</h3>'
+      shots.forEach(s=>{
+        html += '<img class="screenshot" src="data:image/png;base64,'+s.data_base64+'" />'
+      })
+      html += '</div>'
+    }
+    if(actions.length){
+      html += '<div style="margin-top:12px"><h3 style="font-size:14px">Action Timeline</h3><div class="timeline">'
+      actions.forEach(a=>{
+        html += '<div class="timeline-item"><b>'+a.action_type+'</b> <span class="muted">'+a.timestamp+'</span><pre class="log">'+JSON.stringify(a.params,null,2)+'</pre><pre class="log">'+JSON.stringify(a.observation,null,2)+'</pre></div>'
+      })
+      html += '</div></div>'
+    }
+    if(inv.error){
+      html += '<div class="alert">'+inv.error+'</div>'
+    }
+  } else {
+    html += '<div class="muted">No investigation yet</div>'
+  }
+  html += '<div style="margin-top:12px" class="row"><button class="btn small" id="drawerRetry">Retry with fresh VM</button><button class="btn small secondary" id="drawerCopy">Copy ID</button></div>'
+  d.innerHTML = html
+  document.getElementById("drawer").classList.add("open")
+  document.getElementById("drawerRetry").onclick = async ()=>{
+    await fetch(API+"/api/items/"+candidateId+"/retry",{method:"POST"})
+    document.getElementById("drawer").classList.remove("open")
+  }
+  document.getElementById("drawerCopy").onclick = ()=>{
+    navigator.clipboard.writeText(candidateId)
+  }
+}
+
+function closeDrawer(){
+  document.getElementById("drawer").classList.remove("open")
+}
+
+async function createSearch(){
+  const query = document.getElementById("query").value.trim()
+  if(!query) return alert("Query required")
+  const criteria = collectCriteria()
+  if(criteria.length===0) return alert("At least one criterion required")
+  let interactionPolicy = {}
+  try{
+    interactionPolicy = JSON.parse(document.getElementById("interactionPolicy").value || "{}")
+  }catch(e){
+    return alert("Interaction policy must be valid JSON")
+  }
+  const payload = {
+    query: query,
+    criteria: criteria,
+    entity_types: parseList("entityTypes"),
+    requested_fields: parseList("requestedFields"),
+    target_count: parseInt(document.getElementById("targetCount").value||"20",10),
+    allowed_domains: parseList("allowedDomains"),
+    exclusions: parseList("exclusions"),
+    interaction_policy: interactionPolicy
+  }
+  const r = await fetch(API+"/api/searches",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
+  if(!r.ok){
+    const t = await r.text()
+    return alert("Create failed: "+t)
+  }
+  const j = await r.json()
+  currentSearchId = j.id
+  currentPage = 1
+  document.getElementById("liveCard").style.display = "block"
+  document.getElementById("emptyCard").style.display = "none"
+  document.getElementById("liveLog").textContent = "Created "+currentSearchId+"\nStarting discovery with Exa 100 results per query...\n"
+  renderFilters()
+  connectSSE(currentSearchId)
+  loadItems()
+  const iv = setInterval(loadItems, 3000)
+  setTimeout(()=>clearInterval(iv), 600000)
+}
+
+function connectSSE(searchId){
+  if(sseSource) sseSource.close()
+  const es = new EventSource(API+"/api/searches/"+searchId+"/events")
+  sseSource = es
+  const log = document.getElementById("liveLog")
+  es.addEventListener("init", (e)=>{
+    try{
+      const d = JSON.parse(JSON.parse(e.data).data ? e.data : e.data)
+    }catch(_){}
+  })
+  es.onmessage = (e)=>{
+    try{
+      const outer = JSON.parse(e.data)
+      const data = outer.data || outer
+      log.textContent += "["+new Date().toISOString()+"] "+(outer.event||"message")+" "+JSON.stringify(data).slice(0,2000)+"\n"
+      log.scrollTop = log.scrollHeight
+    }catch(_){
+      log.textContent += e.data + "\n"
+    }
+    loadItems()
+    fetch(API+"/api/searches/"+searchId).then(r=>r.json()).then(j=>{
+      renderKpis(j.counts)
+      if(j.status==="completed" || j.status==="failed"){
+        log.textContent += "Search "+j.status+"\n"
+        es.close()
+      }
+    })
+  }
+  es.addEventListener("candidate_discovered", (e)=>{
+    const d = JSON.parse(e.data)
+    log.textContent += "discovered "+(d.data?d.data.url:"")+"\n"
+  })
+  es.addEventListener("candidate_completed", (e)=>{
+    loadItems()
+  })
+  es.onerror = ()=>{
+    log.textContent += "SSE error or closed\n"
+  }
+}
+
+async function previewDecomposition(){
+  const q = document.getElementById("query").value.trim()
+  const crit = collectCriteria()
+  const box = document.getElementById("previewBox")
+  box.style.display = "block"
+  box.innerHTML = '<b>Preview</b><div class="muted" style="font-size:13px">Query: '+q+'</div><div class="muted">Entity types: '+parseList("entityTypes").join(", ")+'</div><div class="muted">Criteria: '+crit.length+'</div><div style="margin-top:8px">'+crit.map(c=>'<span class="criteria-item">'+c.id+': '+c.description+' '+(c.required?'(required)':'(optional)')+'</span>').join("")+'</div><div class="muted" style="margin-top:8px">Discovery will run multiple parallel Exa Search calls with 100 results each, deduplicate by canonical URL, then Exa Contents extraction, then per-candidate Lightpanda browser inside InstaVM nix VM driven by minimax-m2.7 streaming.</div>'
+}
+
+async function loadHistory(){
+  const r = await fetch(API+"/api/searches?limit=50&offset=0")
+  const j = await r.json()
+  const body = document.getElementById("historyBody")
+  body.innerHTML = ""
+  j.searches.forEach(s=>{
+    const tr = document.createElement("tr")
+    tr.innerHTML = '<td style="font-family:monospace;font-size:12px">'+s.id+'</td><td>'+(s.query||"").slice(0,120)+'</td><td>'+badgeFor(s.status)+'</td><td class="muted">'+JSON.stringify(s.counts)+'</td><td class="muted" style="font-size:12px">'+s.created_at+'</td><td><button class="btn small ghost">Open</button></td>'
+    tr.querySelector("button").onclick = ()=>{
+      currentSearchId = s.id
+      setView("search")
+      document.getElementById("liveCard").style.display = "block"
+      document.getElementById("emptyCard").style.display = "none"
+      renderFilters()
+      connectSSE(s.id)
+      loadItems()
+      fetch(API+"/api/searches/"+s.id).then(r=>r.json()).then(j=>renderKpis(j.counts))
+    }
+    body.appendChild(tr)
+  })
+}
+
+document.getElementById("createSearchBtn").onclick = createSearch
+document.getElementById("previewBtn").onclick = previewDecomposition
+document.getElementById("addCriterion").onclick = ()=> addCriterionRow("", true)
+document.getElementById("navSearch").onclick = ()=> setView("search")
+document.getElementById("navHistory").onclick = ()=> setView("history")
+document.getElementById("navHealth").onclick = ()=> setView("health")
+document.getElementById("closeDrawer").onclick = closeDrawer
+document.querySelector(".drawer-backdrop").onclick = closeDrawer
+document.getElementById("prevPage").onclick = ()=>{ if(currentPage>1){ currentPage--; loadItems() } }
+document.getElementById("nextPage").onclick = ()=>{ currentPage++; loadItems() }
+document.getElementById("exportJson").onclick = ()=>{
+  if(!currentSearchId) return
+  window.open(API+"/api/searches/"+currentSearchId+"/export?format=json","_blank")
+}
+document.getElementById("exportCsv").onclick = ()=>{
+  if(!currentSearchId) return
+  window.open(API+"/api/searches/"+currentSearchId+"/export?format=csv","_blank")
+}
+document.getElementById("cancelSearch").onclick = ()=>{
+  if(!currentSearchId) return
+  navigator.clipboard.writeText(currentSearchId)
+  alert("Copied "+currentSearchId)
+}
+document.getElementById("testWebhook").onclick = async ()=>{
+  const url = document.getElementById("webhookUrl").value.trim()
+  if(!url) return alert("Enter webhook URL")
+  const r = await fetch(API+"/api/webhooks/test",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:url})})
+  const j = await r.json()
+  document.getElementById("webhookResult").style.display = "block"
+  document.getElementById("webhookResult").textContent = JSON.stringify(j,null,2)
+}
+
+renderCriteriaEditor()
+renderFilters()
+fetchHealth()
+setInterval(fetchHealth, 30000)
+</script>
+</body>
+</html>
